@@ -30,7 +30,7 @@ re-derived.
 | Record retention | Not configured here | Record retention is PSL's own obligation. Nothing in this backup ever deletes anything, so it can never undercut it. |
 | Restore testing | Not performed | A recorded decision. `backup:verify` is the substitute evidence. See [HIPAA mapping](#hipaa-mapping). |
 | Portal connection | None | The portal never reads from or writes to the backup. |
-| Failure alerts | `GDay@psl.org`, `SFiadewornu@psl.org`: **recorded, not active** | Nobody is emailed until this is switched on. See [Activating alerts](#activating-alerts). |
+| Failure alerts | Gregory Day, `GDay@psl.org`, the only recipient: **recorded, not active** | Nobody is emailed until this is switched on. See [Activating alerts](#activating-alerts). |
 | AWS BAA | Signed | Confirmed by the client. |
 
 ### What "180 days" means
@@ -147,17 +147,16 @@ replication` refuses to overwrite a replication rule it did not write.
 
 ## Activating alerts
 
-Not done. The two addresses are recorded in the plan only. Subscribing an
+Not done. The address is recorded in the plan only. Subscribing an
 address makes AWS email it a confirmation request **immediately**, so it is a
 deliberate step for when PSL is ready:
 
 ```bash
 TOPIC=arn:aws:sns:us-east-1:918409590479:presbyterian-senior-living-backup-alerts
-aws sns subscribe --topic-arn $TOPIC --protocol email --notification-endpoint GDay@psl.org        --profile psl --region us-east-1
-aws sns subscribe --topic-arn $TOPIC --protocol email --notification-endpoint SFiadewornu@psl.org --profile psl --region us-east-1
+aws sns subscribe --topic-arn $TOPIC --protocol email --notification-endpoint GDay@psl.org --profile psl --region us-east-1
 ```
 
-Each recipient must click the link in the confirmation email before alerts reach
+The recipient must click the link in the confirmation email before alerts reach
 them. `backup:verify` reports how many subscribers are confirmed.
 
 ---

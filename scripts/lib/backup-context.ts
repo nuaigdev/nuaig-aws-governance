@@ -111,7 +111,13 @@ export async function withIamRetry<T>(label: string, action: () => Promise<T>): 
       return await action();
     } catch (error) {
       const name = errorName(error);
-      const transient = name === "InvalidRequest" || name === "AccessDenied" || name === "InvalidArgument";
+      // Only a role S3 cannot yet see or assume is worth waiting for. Any other
+      // InvalidArgument is a real validation error: retrying it just delays the
+      // message (it once hid "Metrics cannot contain an event threshold" for 35s).
+      const message = (error as { message?: string })?.message ?? "";
+      const transient =
+        name === "AccessDenied" ||
+        ((name === "InvalidRequest" || name === "InvalidArgument") && /role|assume/i.test(message));
       if (!transient || attempt === attempts) throw error;
       console.log(`  · ${label}: ${name}, likely IAM propagation — retrying (${attempt}/${attempts - 1})`);
       await new Promise((resolve) => setTimeout(resolve, 5_000));

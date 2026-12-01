@@ -23,7 +23,7 @@ export const backupPlan: BackupPlan = {
   clientId: "presbyterian-senior-living",
   region: "us-west-2",
   objectLock: { mode: "COMPLIANCE", retentionDays: 180 },
-  alertEmails: ["GDay@psl.org", "SFiadewornu@psl.org"],
+  alertEmails: ["GDay@psl.org"], // Gregory Day — the only recipient, per PSL
   buckets: [
     { sourceBucketId: "amazon-psl-bucket", backupBucketName: "psl-backup-amazon-psl-bucket" },
     {
