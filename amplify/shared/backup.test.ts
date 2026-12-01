@@ -89,6 +89,11 @@ describe("replicationConfiguration", () => {
     assert.equal(rule.Destination?.Metrics?.Status, "Enabled");
   });
 
+  it("sets no event threshold, which S3 rejects without Replication Time Control", () => {
+    assert.equal((rule.Destination?.Metrics as Record<string, unknown>).EventThreshold, undefined);
+    assert.equal((rule.Destination as Record<string, unknown>).ReplicationTime, undefined);
+  });
+
   it("is judged correct by its own checker", () => {
     assert.deepEqual(replicationRuleProblems(config, ROLE, "acme-backup-documents"), []);
   });

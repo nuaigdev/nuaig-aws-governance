@@ -189,7 +189,7 @@ export interface DesiredReplicationRule extends ReplicationRule {
   Destination: {
     Bucket: string;
     StorageClass: "STANDARD";
-    Metrics: { Status: "Enabled"; EventThreshold: { Minutes: number } };
+    Metrics: { Status: "Enabled" };
   };
 }
 
@@ -206,7 +206,9 @@ export interface DesiredReplicationConfiguration {
  * - Delete markers are not replicated (see `replicationRolePolicy`).
  * - Metrics are enabled so `OperationsFailedReplication` exists to alarm on.
  *   This does not need Replication Time Control, which would add a per-GB
- *   charge for a 15-minute SLA a backup does not need.
+ *   charge for a 15-minute SLA a backup does not need. Without it, S3 rejects
+ *   any `EventThreshold` on the metrics ("Metrics cannot contain an event
+ *   threshold when ReplicationTime is not specified"), so there is none.
  * - `STANDARD` storage: the sources' average object is ~41 KB, below the
  *   128 KB minimum billable size of the infrequent-access and Glacier classes,
  *   which would charge for more than is stored. No minimums, no retrieval fees.
@@ -227,7 +229,7 @@ export function replicationConfiguration(
         Destination: {
           Bucket: `arn:aws:s3:::${backupBucketName}`,
           StorageClass: "STANDARD",
-          Metrics: { Status: "Enabled", EventThreshold: { Minutes: 15 } },
+          Metrics: { Status: "Enabled" },
         },
       },
     ],
