@@ -32,6 +32,7 @@ import { mkdtempSync, readdirSync, readFileSync, copyFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { backupPlanFor } from "../config/backup";
 import { activeClient } from "../config/index";
 
 /** Actions that must never be granted on a client bucket, in any Allow. */
@@ -271,6 +272,34 @@ function main() {
     }
   }
 
+  /* ------------- 6. the portal can never reach a backup bucket ---------- */
+
+  /**
+   * The backup buckets are outside the portal on purpose: a copy portal users
+   * can reach is exposed to whatever they can do, which defeats the point of
+   * a last-resort copy. That holds only while no backup bucket name appears in
+   * anything the portal deploys — no grant, no boundary, no import. A plain
+   * substring search over every template is deliberately blunt: any mention,
+   * in any form, fails.
+   */
+  const plan = backupPlanFor(activeClient);
+  if (plan) {
+    const mentions = templates.flatMap(({ name, template }) => {
+      const blob = JSON.stringify(template);
+      return plan.buckets
+        .filter((mapping) => blob.includes(mapping.backupBucketName))
+        .map((mapping) => `${name} mentions backup bucket "${mapping.backupBucketName}"`);
+    });
+
+    if (mentions.length > 0) {
+      for (const mention of mentions) {
+        fail(`${mention}. The portal must never reference a backup bucket.`);
+      }
+    } else {
+      notes.push(`none of the ${plan.buckets.length} backup bucket(s) appears anywhere in the portal's stack`);
+    }
+  }
+
   /* ------------------------------------------------------------ report -- */
 
   for (const note of notes) console.log(`  · ${note}`);
@@ -288,7 +317,9 @@ function main() {
   console.log("  ✓ no bucket policy targets a client bucket");
   console.log("  ✓ no Allow grants a destructive or wildcard S3 action on a client bucket");
   console.log("  ✓ destructive actions appear only under Deny");
-  console.log("  ✓ the custom invitation email survived into the user pool\n");
+  console.log("  ✓ the custom invitation email survived into the user pool");
+  if (backupPlanFor(activeClient)) console.log("  ✓ the portal cannot reach any backup bucket");
+  console.log();
 }
 
 main();
