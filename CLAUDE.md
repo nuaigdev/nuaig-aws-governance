@@ -37,6 +37,8 @@ npm run prepare:buckets      # client's buckets: versioning + CORS (--versioning
 npm run discover:buckets     # read-only: list an account's buckets + print a config skeleton
 npm run verify:stack         # synthesizes locally and proves the stack cannot touch client buckets
 npm run protect:buckets      # deny-deletion bucket policy on a client's buckets (--dry-run first)
+npm run backup:setup         # cross-region backup, --step buckets|replication|backfill (--dry-run first)
+npm run backup:verify        # read-only: proves backup config + every object copied (--quick skips objects)
 ```
 
 Run a single test file, or one test by name:
@@ -318,6 +320,17 @@ deployment day needs no assessment.
   stack only imports the buckets" a checked fact rather than a claim in a README
   that quietly decays. It is proven to discriminate: adding `s3:DeleteObject` to
   the upload actions makes it fail in both the group policy and the boundary.
+- **Cross-region backup:** the three PSL portal buckets replicate to us-west-2,
+  same account, into buckets with S3 Object Lock in **compliance mode, 180
+  days** — permanent on those buckets, raisable but never lowerable. Runbook,
+  client decisions and HIPAA mapping: `docs/backup-and-dr.md`. Two rules that
+  must hold: the backup plan lives in `config/backups/`, **never** in
+  `ClientConfig` (that object ships to the browser before sign-in; a test
+  enforces it), and backup buckets **never** go in `ClientConfig.buckets` (the
+  portal would then grant access to them; `verify:stack` enforces it). The
+  replication role deliberately has no `s3:ReplicateDelete`. Failure-alert
+  emails are recorded but **not subscribed** — activation is a deliberate later
+  step, because subscribing emails the recipient immediately.
 - **Before go-live checklist:** `npm run verify` green; `npm run verify:stack` green
   for the client id; client config registered
   with the real bucket names; client logo in `public/branding/<client-id>/` (or accepted as
