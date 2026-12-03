@@ -1,3 +1,4 @@
+import { LAMBDA_NODE_RUNTIME } from "../runtime";
 import { defineFunction } from "@aws-amplify/backend";
 
 /**
@@ -15,6 +16,7 @@ export const adminUsersFunction = defineFunction({
   // anywhere else creates a circular dependency between nested stacks.
   resourceGroupName: "data",
   entry: "./handler.ts",
+  runtime: LAMBDA_NODE_RUNTIME,
   // Listing users fans out to AdminListGroupsForUser per user. The ceiling is
   // sized for a pool larger than expected rather than for normal operation.
   timeoutSeconds: 60,

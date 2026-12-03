@@ -300,6 +300,36 @@ function main() {
     }
   }
 
+  /* ---------------- 7. no portal function on a retiring runtime ---------- */
+
+  /**
+   * Amplify defaults a function to the *oldest* supported Node LTS, which is
+   * always the next one AWS retires, and Lambda eventually blocks updates to
+   * a retired runtime, after which every deploy fails. Our functions pin
+   * `LAMBDA_NODE_RUNTIME`; this catches one added without it.
+   *
+   * Amplify's branch-linker Lambda is excluded by name: its runtime is
+   * hard-coded inside `@aws-amplify/backend` and not ours to set.
+   */
+  const MIN_NODE = 24;
+  const AMPLIFY_OWNED = /^AmplifyBranchLinkerCustomResourceLambda/;
+  const stale = templates.flatMap(({ template }) =>
+    Object.entries(template.Resources ?? {})
+      .filter(([id, r]) => r.Type === "AWS::Lambda::Function" && !AMPLIFY_OWNED.test(id))
+      .map(([id, r]) => ({ id, runtime: String(r.Properties?.Runtime ?? "") }))
+      .filter(({ runtime }) => {
+        const m = /^nodejs(\d+)\.x$/.exec(runtime);
+        return m !== null && Number(m[1]) < MIN_NODE;
+      }),
+  );
+  if (stale.length > 0) {
+    for (const { id, runtime } of stale) {
+      fail(`Lambda "${id}" runs ${runtime}; portal functions must be on nodejs${MIN_NODE}.x or newer (set runtime: LAMBDA_NODE_RUNTIME).`);
+    }
+  } else {
+    notes.push(`every portal Lambda runs Node ${MIN_NODE}+ (Amplify's branch linker excepted — not ours to set)`);
+  }
+
   /* ------------------------------------------------------------ report -- */
 
   for (const note of notes) console.log(`  · ${note}`);
@@ -319,6 +349,7 @@ function main() {
   console.log("  ✓ destructive actions appear only under Deny");
   console.log("  ✓ the custom invitation email survived into the user pool");
   if (backupPlanFor(activeClient)) console.log("  ✓ the portal cannot reach any backup bucket");
+  console.log("  ✓ no portal Lambda is on a retiring Node.js runtime");
   console.log();
 }
 
