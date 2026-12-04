@@ -1,3 +1,4 @@
+import { LAMBDA_NODE_RUNTIME } from "../runtime";
 import { defineFunction } from "@aws-amplify/backend";
 
 /**
@@ -20,6 +21,7 @@ export const postAuthenticationFunction = defineFunction({
   // anywhere else creates a circular dependency between nested stacks.
   resourceGroupName: "auth",
   entry: "./handler.ts",
+  runtime: LAMBDA_NODE_RUNTIME,
   // This sits in the critical path of every sign-in. Keep it tight: if the
   // trigger is slow, every login is slow.
   timeoutSeconds: 10,

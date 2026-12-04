@@ -1,3 +1,4 @@
+import { LAMBDA_NODE_RUNTIME } from "../runtime";
 import { defineFunction } from "@aws-amplify/backend";
 
 /**
@@ -13,6 +14,7 @@ export const auditWriterFunction = defineFunction({
   // anywhere else creates a circular dependency between nested stacks.
   resourceGroupName: "data",
   entry: "./handler.ts",
+  runtime: LAMBDA_NODE_RUNTIME,
   // Short: one DynamoDB put. A longer ceiling would just hold a download's
   // logging call open during an outage.
   timeoutSeconds: 15,

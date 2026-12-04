@@ -1,3 +1,4 @@
+import { LAMBDA_NODE_RUNTIME } from "../runtime";
 import { defineFunction } from "@aws-amplify/backend";
 
 /**
@@ -39,6 +40,7 @@ export const adminGroupsFunction = defineFunction({
   // anywhere else creates a circular dependency between nested stacks.
   resourceGroupName: "data",
   entry: "./handler.ts",
+  runtime: LAMBDA_NODE_RUNTIME,
   timeoutSeconds: 30,
   memoryMB: 256,
 });
